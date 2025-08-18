@@ -1,6 +1,4 @@
 from datetime import datetime
-from unittest import case
-
 
 class ExpenseError(Exception):
     def __init__(self, message):
@@ -60,10 +58,32 @@ class ExpenseTracker:
 
     def get_expenses(self) -> list[Expense]:
         return self._expenses
+    def get_expenses_by_date(self, date: datetime) -> list[Expense]:
+        target_list = [expense for expense in self._expenses if expense.get_date() == date]
+        if target_list:
+            return target_list
+        else:
+            print('No expenses on given date')
+            return []
+    def get_expenses_by_month(self, month: int) -> list[Expense]:
+        target_list = [expense for expense in self._expenses if expense.get_date().month == month]
+        if target_list:
+            return target_list
+        else:
+            print('No expenses on given month')
+            return []
+
+    def get_sum_by_date(self, date: datetime) -> float:
+        return sum(self.get_expenses_by_date(date))
+    def get_sum_by_month(self, month: int) -> float:
+        return sum(self.get_expenses_by_month(month))
+
     def add_expense(self, expense: Expense = None) -> None:
-        description_done, amount_done, date_done = False
         if expense is None:
-            while not description_done and not amount_done and not date_done:
+            description_done = False
+            amount_done = False
+            date_done = False
+            while not description_done or not amount_done or not date_done:
                 print('Enter required information:')
                 if not description_done: print('1 - Description')
                 if not amount_done: print('2 - Amount')
@@ -92,14 +112,25 @@ class ExpenseTracker:
                     case '3':
                         if date_done: print('Date is already done')
                         else:
-                            try:
-                                new_date = datetime(
-                                    int(input('Year: ')),
-                                    int(input('Month: ')),
-                                    int(input('Day: ')),
-                                )
-                            except ValueError as error:
-                                print(error)
+                            print('Type 1 for today\'s date\n'
+                                  'Type 2 for custom date')
+                            input_date = input('> ')
+                            match input_date:
+                                case '1':
+                                    new_date = datetime.today()
+                                    date_done = True
+                                case '2':
+                                    try:
+                                        new_date = datetime(
+                                            int(input('Enter new year: ')),
+                                            int(input('Enter new month: ')),
+                                            int(input('Enter new day: '))
+                                        )
+                                        date_done = True
+                                    except ValueError as error:
+                                        print(error)
+                                case _:
+                                    print('Invalid input')
                     case 'q':
                         print('Quitting...')
                         return
@@ -129,10 +160,10 @@ class ExpenseTracker:
                     case '3':
                         try:
                             target_expense.set_date(datetime(
-                                int(input('Enter new year: ')),
-                                int(input('Enter new month: ')),
-                                int(input('Enter new day: ')))
-                            )
+                                        int(input('Enter new year: ')),
+                                        int(input('Enter new month: ')),
+                                        int(input('Enter new day: ')))
+                                    )
                         except ValueError as error:
                             print(error)
                     case 'q':
@@ -141,16 +172,15 @@ class ExpenseTracker:
                     case _:
                         print('Invalid input')
             print('Done updating')
-
         else:
-            raise ExpenseError('Expense with given description not found')
+            print('Expense with given description not found')
     def delete_expense(self, description: str) -> None:
         target_expense = next((expense for expense in self._expenses if expense.get_description() == description), None)
         if target_expense:
             self._expenses.remove(target_expense)
-            print('Expense deleted')
+            print(f'Expense \'{description}\' deleted')
         else:
-            raise ExpenseError('Expense with given description not found')
+            print('Expense with given description not found')
 
 
 
